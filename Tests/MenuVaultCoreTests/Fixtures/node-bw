@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+// Runs on real Node: is the session set inside the process, and is it visible from outside (ps -E) or to programs it starts?
+const { execFile, execFileSync } = require('node:child_process')
+const seen = execFileSync('/bin/ps', ['-E', '-ww', '-o', 'command=', '-p', String(process.pid)]).toString()
+const session = process.env.BW_SESSION ?? ''
+execFile('/usr/bin/env', (error, inherited) => {
+  const hidden = !error && inherited.includes('PATH=') && !(seen + inherited).includes('SECRET-KEY')
+  console.log(JSON.stringify([{ id: session, type: 1, name: hidden ? 'hidden' : 'visible', login: {} }]))
+})

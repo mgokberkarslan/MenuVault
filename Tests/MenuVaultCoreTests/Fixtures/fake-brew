@@ -1,0 +1,5 @@
+#!/bin/bash
+# Fake brew for the tests: bumps the version file next to it.
+[ "$*" = "upgrade bitwarden-cli" ] || exit 2
+[ -z "$BW_SESSION" ] || exit 3
+echo 2026.12.0 > "$(dirname "$0")/version"

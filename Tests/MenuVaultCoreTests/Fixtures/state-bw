@@ -1,0 +1,42 @@
+#!/bin/bash
+# Fake bw that keeps one valid session in a file; like the real one, every unlock replaces it.
+d="$(dirname "$0")"
+[ -n "$NODE_OPTIONS" ] && { input=$(cat); BW_SESSION=${input%%$'\n'*}; }
+valid() { [ -n "$BW_SESSION" ] && [ "$BW_SESSION" = "$(cat "$d/session" 2>/dev/null)" ] || { echo "Vault is locked." >&2; exit 1; }; }
+case "$1" in
+  status) [ ! -f "$d/status-fails" ] || { echo "temporary problem" >&2; exit 1; }; echo '{"status":"locked"}' ;;
+  unlock)
+    IFS= read -r password
+    sleep 0.4
+    [ "$password" = "x" ] || { echo "Invalid master password." >&2; exit 1; }
+    session="S$RANDOM$RANDOM"; printf %s "$session" > "$d/session"; printf %s "$session" ;;
+  list) valid; cat "$d/items.json" ;;
+  sync)
+    valid
+    [ ! -f "$d/stamp-changed" ] || { echo "Syncing failed: Stamp has changed" >&2; exit 1; }
+    sleep "$(cat "$d/sync-delay" 2>/dev/null || echo 0.3)" ;;
+  create)
+    valid
+    [ ! -f "$d/create-fails" ] || { echo "getaddrinfo ENOTFOUND vault.bitwarden.com" >&2; exit 1; }
+    sleep "$(cat "$d/create-delay" 2>/dev/null || echo 0)"
+    echo "$*" > "$d/create-arguments"
+    item=$(printf %s "${input#*$'\n'}" | base64 -D); printf %s "$item" > "$d/created.json"
+    printf '{"id":"new",%s' "${item#\{}" ;;
+  get)
+    valid
+    /usr/bin/python3 -c 'import json,sys
+for i in json.load(open(sys.argv[1])):
+    if i["id"] == sys.argv[2]: print(json.dumps(i)); sys.exit()
+sys.exit("Not found.")' "$d/items.json" "$3" ;;
+  edit)
+    valid
+    echo "$*" > "$d/edit-arguments"
+    [ ! -f "$d/out-of-date" ] || { echo "The cipher you are updating is out of date. Please save your work, sync your vault, and try again." >&2; exit 1; }
+    printf %s "${input#*$'\n'}" | base64 -D > "$d/edited.json"
+    /usr/bin/python3 -c 'import json,sys
+d, id = sys.argv[1:]
+new = json.load(open(d + "/edited.json"))
+json.dump([new if i["id"] == id else i for i in json.load(open(d + "/items.json"))], open(d + "/items.json", "w"))
+print(json.dumps(new))' "$d" "$3" ;;
+  lock) rm -f "$d/session" ;;
+esac

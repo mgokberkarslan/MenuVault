@@ -1,0 +1,26 @@
+#!/bin/bash
+# Fake bw for logging in. The part before @ in the email decides what it asks.
+d="$(dirname "$0")"; touch "$d/server"
+case "$NODE_OPTIONS" in *login%2Eemail*) set -- login ;; *) [ -z "$NODE_OPTIONS" ] || BW_SESSION=$(cat) ;; esac
+echo "$*" >> "$d/calls"
+ask() { printf '\033[32m?\033[39m \033[1m%s\033[22m ' "$1" >&2; IFS= read -r reply || exit 1; printf '\033[2K\033[G? %s %s\n' "$1" "$reply" >&2; }
+code() { ask "Two-step login code:"; [ "$reply" = 123456 ] || { echo "Two-step token is invalid. Try again." >&2; exit 1; }; }
+case "$1" in
+  status) [ -f "$d/session" ] && s=locked || s=unauthenticated; echo "{\"status\":\"$s\",\"serverUrl\":\"$(cat "$d/server")\"}" ;;
+  config) printf %s "$3" > "$d/server" ;;
+  login)
+    IFS= read -r line
+    case "$line" in *'"password":"x"'*) ;; *) echo "Invalid master password. Confirm your email is correct." >&2; exit 1 ;; esac
+    case "$line" in
+      *code@*) code ;;
+      *both@*)
+        printf '? Two-step login method: (Use arrow keys)\n\033[36m\342\235\257 Authenticator App\033[39m\n  Email\n  ──────────────\n  Cancel' >&2
+        IFS= read -r reply; printf %s "$reply" > "$d/choice"; printf '? Two-step login method: Email\n' >&2; code ;;
+      *device@*) ask "New device verification required. Enter OTP sent to login email:"; [ "$reply" = 654321 ] || { echo "Invalid New Device OTP. Try again." >&2; exit 1; } ;;
+      *passkey@*) echo "No providers available for this client." >&2; exit 1 ;;
+      *sso@*) printf MENUVAULTBROWSER >&2; exit 1 ;;
+      *slow@*) sleep 1 ;;
+    esac
+    printf NEW > "$d/session"; printf NEW ;;
+  list) [ "$BW_SESSION" = NEW ] || { echo "Vault is locked." >&2; exit 1; }; cat "$d/items.json" ;;
+esac

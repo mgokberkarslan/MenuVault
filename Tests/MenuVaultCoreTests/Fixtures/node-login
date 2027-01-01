@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// Runs on real Node in place of `bw login`: do programs started in different ways get the password?
+const { execFile, exec, spawn } = require('node:child_process')
+const [command, email] = [process.argv[2], process.argv.at(-1)]
+const read = process.env.MENUVAULT_LOGIN === 'SECRET-PASSWORD'
+const check = (error, text) => error || !text.includes('PATH=') ? 'failed' : text.includes('SECRET') || text.includes('MENUVAULT_LOGIN') ? 'LEAK' : 'clean'
+const viaSpawn = new Promise(done => {
+  let text = ''
+  const child = spawn('/usr/bin/env', ['--'], { stdio: 'pipe', shell: false })
+  child.stdout.on('data', data => { text += data })
+  child.on('close', () => done(check(null, text)))
+})
+const viaExecFile = new Promise(done => execFile('/usr/bin/env', { env: process.env }, (error, text) => done(check(error, text))))
+const viaExec = new Promise(done => exec('/usr/bin/env', (error, text) => done(check(error, text))))
+Promise.all([viaSpawn, viaExecFile, viaExec]).then(all => { process.stdout.write(`${command} ${email} read=${read} children=${all}`); process.exit(0) })

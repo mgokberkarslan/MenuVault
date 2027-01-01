@@ -1,0 +1,9 @@
+[
+ {"id": "1", "type": 1, "name": "GitHub", "favorite": false, "reprompt": 0, "login": {"username": "demo@example.com", "password": "gh-password", "totp": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "uris": [{"match": null, "uri": "https://github.com"}]}, "notes": "Recovery codes:\n1111-aaaa\n2222-bbbb", "fields": [{"name": "Customer no", "value": "42", "type": 0, "linkedId": null}, {"name": "PIN", "value": "9876", "type": 1, "linkedId": null}, {"name": "Backup email set", "value": "true", "type": 2, "linkedId": null}, {"name": null, "value": null, "type": 3, "linkedId": 100}]},
+ {"id": "2", "type": 1, "name": "Işık Bankası", "favorite": true, "reprompt": 1, "login": {"username": "demo", "password": "bank-password", "totp": null, "uris": null}, "notes": "Customer no: 42"},
+ {"id": "3", "type": 2, "name": "Secure note", "favorite": false, "reprompt": 0, "notes": "secret", "secureNote": {"type": 0}},
+ {"id": "4", "type": 1, "name": "Apple", "favorite": false, "reprompt": 0, "login": {"username": null, "password": "apple-password", "totp": null, "uris": []}, "notes": "  \n"},
+ {"id": "5", "type": 3, "name": "Demo Card", "favorite": false, "reprompt": 0, "card": {"cardholderName": "Sample Person", "brand": "Visa", "number": "4111 1111 1111 1111", "expMonth": "3", "expYear": "2030", "code": "123"}},
+ {"id": "6", "type": 3, "name": "Empty Card", "favorite": false, "reprompt": 1, "card": {"cardholderName": null, "brand": null, "number": "5555555555554444", "expMonth": null, "expYear": null, "code": null}},
+ {"id": "7", "type": 4, "name": "Identity", "favorite": false, "reprompt": 0, "identity": {}}
+]
